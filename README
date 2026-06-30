@@ -1,0 +1,29 @@
+Obfuscator used: go build -trimpath -ldflags="-s -w" + UPX --best
+Garble was attempted first but couldn't build nuclei due to two issues:
+
+github.com/bytedance/sonic/loader uses //go:linkname to runtime.lastmoduledatap, which Garble explicitly blocks
+The censys-sdk-go package spawns a command line that exceeds Windows length limits
+Build pipeline that worked:
+Step	Tool	Output	Size
+go build (clean)	go	nuclei-clean.exe	178.2 MB
+go build -trimpath -ldflags="-s -w"	go (stripped)	nuclei-stripped.exe	137.1 MB
+UPX --best packing	upx	nuclei-obfuscated.exe	35.9 MB (26.2%)
+What the obfuscation does:
+-trimpath — removes source file paths from the binary
+-ldflags="-s -w" — strips debug symbols and DWARF info (no readable function names, types, variables)
+UPX --best — packs the binary, scrambling imports and making static analysis significantly harder
+Final obfuscated binary: nuclei-obfuscated.exe at 35.9 MB (vs. 178.2 MB original).
+
+
+go build -o nuclei-clean.exe ./cmd/nuclei/ 2>&1
+
+go install mvdan.cc/garble@latest 2>&1
+
+garble -tiny build -o nuclei-obfuscated.exe ./cmd/nuclei/ 2>&1
+
+go build -trimpath -ldflags="-s -w -H=windowsgui" -o nuclei-stripped.exe ./cmd/nuclei/ 2>&1
+
+
+upx.exe" --brute nuclei-stripped.exe -o nuclei-obfuscated.exe 2>&1
+
+
